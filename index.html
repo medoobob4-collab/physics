@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>منصة الفيزياء المتكاملة — الإصدار الاحترافي</title>
+  <meta name="theme-color" content="#0f172a" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --card: #ffffff;
+      --muted: #64748b;
+      --text: #0f172a;
+      --border: #e2e8f0;
+      --accent: #2563eb;
+      --accent-2: #0ea5e9;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --bad: #dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: #f1f5f9;
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #fff;
+      padding: 16px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, .22);
+    }
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+    .brand h1 { margin: 0; font-size: 1.15rem; }
+    .brand small { color: #cbd5e1; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    select, input, textarea, button {
+      font-family: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: .92rem;
+    }
+    button {
+      cursor: pointer;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      transition: opacity .15s ease;
+    }
+    button:hover { opacity: .92; }
+    button.secondary { background: #334155; }
+    button.ghost { background: #e2e8f0; color: #0f172a; }
+    button.ok { background: var(--ok); }
+    button.bad { background: var(--bad); }
+    main { max-width: 1280px; margin: 18px auto; padding: 0 16px 48px; }
+    #error-banner {
+      display: none;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      padding: 12px 14px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-btn {
+      background: #fff;
+      color: #0f172a;
+      border: 1px solid var(--border);
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, .04);
+    }
+    .kpi { font-size: 1.6rem; font-weight: 800; margin-top: 6px; color: var(--accent); }
+    .section { display: none; }
+    .section.active { display: block; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: .9rem; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; }
+    th { background: #f8fafc; color: #334155; }
+    .row-form { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: .78rem;
+      font-weight: 700;
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+    .pill.ok { background: #dcfce7; color: #15803d; }
+    .pill.warn { background: #fef3c7; color: #b45309; }
+    .pill.bad { background: #fee2e2; color: #b91c1c; }
+    .muted { color: var(--muted); font-size: .86rem; }
+    .hidden-role { display: none !important; }
+    .sim-box { background: #0f172a; color: #e2e8f0; border-radius: 12px; padding: 14px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <div class="brand">
+        <h1>منصة الفيزياء المتكاملة</h1>
+        <small id="sync-status">وضع محلي نشط (جاهز لربط Firebase)</small>
+      </div>
+      <div class="controls">
+        <select id="role-select" aria-label="الدور">
+          <option value="teacher">المدرس (كامل)</option>
+          <option value="assistant">المساعد (محدود)</option>
+          <option value="student">بوابة الطالب / ولي الأمر</option>
+        </select>
+        <select id="grade-select" aria-label="المرحلة">
+          <option value="all">كل المراحل</option>
+          <option value="4p">4 ابتدائي</option>
+          <option value="5p">5 ابتدائي</option>
+          <option value="6p">6 ابتدائي</option>
+          <option value="2s">2 ثانوي</option>
+          <option value="3s">3 ثانوي</option>
+        </select>
+        <input id="student-code-filter" placeholder="كود الطالب (للبوابة)" style="width:155px" />
+        <button class="ghost" onclick="exportBackup()">تصدير JSON</button>
+        <button class="ghost" onclick="document.getElementById('import-file').click()">استيراد</button>
+        <input id="import-file" type="file" accept=".json" style="display:none" onchange="importBackup(event)" />
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="error-banner"></div>
+
+    <div class="tabs" id="tabs">
+      <button class="tab-btn active" data-tab="dashboard">الرئيسية والتنبيهات</button>
+      <button class="tab-btn" data-tab="students">الطلاب والمجموعات</button>
+      <button class="tab-btn" data-tab="attendance">الحضور والـ QR</button>
+      <button class="tab-btn" data-tab="fees">المصاريف والإيصالات</button>
+      <button class="tab-btn" data-tab="homework">الواجبات والفيديوهات</button>
+      <button class="tab-btn" data-tab="quiz">بنك الأسئلة والاختبارات</button>
+      <button class="tab-btn" data-tab="lab">مختبر الفيزياء</button>
+      <button class="tab-btn" data-tab="whatsapp">رسائل واتساب</button>
+      <button class="tab-btn" data-tab="cloud">السحابة والأمان</button>
+      <button class="tab-btn" data-tab="audit">سجل النشاط</button>
+    </div>
+
+    <!-- 1. Dashboard -->
+    <section id="tab-dashboard" class="section active">
+      <div class="grid">
+        <div class="card"><div class="muted">إجمالي الطلاب</div><div class="kpi" id="kpi-students">0</div></div>
+        <div class="card"><div class="muted">نسبة الحضور</div><div class="kpi" id="kpi-attendance">0%</div></div>
+        <div class="card"><div class="muted">متوسط الاختبارات</div><div class="kpi" id="kpi-quiz">0%</div></div>
+        <div class="card role-teacher-only"><div class="muted">المحصّل من المصاريف</div><div class="kpi" id="kpi-fees">0 ج.م</div></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h3>التنبيهات الذكية</h3>
+        <ul id="smart-alerts"></ul>
+      </div>
+    </section>
+
+    <!-- 2. Students -->
+    <section id="tab-students" class="section">
+      <div class="card">
+        <h3>إضافة طالب / نقل مجموعة</h3>
+        <div class="row-form role-staff-only">
+          <input id="st-code" placeholder="كود (مثال: S101)" />
+          <input id="st-name" placeholder="اسم الطالب" />
+          <select id="st-grade">
+            <option value="4p">4 ابتدائي</option>
+            <option value="5p">5 ابتدائي</option>
+            <option value="6p">6 ابتدائي</option>
+            <option value="2s">2 ثانوي</option>
+            <option value="3s">3 ثانوي</option>
+          </select>
+          <input id="st-group" placeholder="المجموعة (مثال: السبت 4م)" />
+          <input id="st-parent" placeholder="واتساب ولي الأمر" />
+          <button onclick="addStudent()">إضافة طالب</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>الكود</th><th>الاسم</th><th>المرحلة</th><th>المجموعة</th><th>البديل/التحويل</th><th>إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="students-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. Attendance -->
+    <section id="tab-attendance" class="section">
+      <div class="card">
+        <h3>تسجيل الحضور (يدوي أو عبر كود QR)</h3>
+        <div class="row-form role-staff-only">
+          <input id="qr-input" placeholder="امسح أو اكتب كود الطالب واضغط تسجيل" />
+          <select id="att-status">
+            <option value="حاضر">حاضر</option>
+            <option value="متأخر">متأخر</option>
+            <option value="غائب">غائب</option>
+            <option value="تعويضي">تعويضي (مجموعة أخرى)</option>
+          </select>
+          <button class="ok" onclick="recordAttendance()">تسجيل</button>
+        </div>
+        <table>
+          <thead><tr><th>التاريخ</th><th>الكود</th><th>الاسم</th><th>الحالة</th></tr></thead>
+          <tbody id="att-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Fees -->
+    <section id="tab-fees" class="section">
+      <div class="card">
+        <h3>المصاريف والإيصالات</h3>
+        <div class="row-form role-staff-only">
+          <input id="fee-code" placeholder="كود الطالب" />
+          <input id="fee-amount" type="number" placeholder="المبلغ (ج.م)" />
+          <input id="fee-discount" type="number" placeholder="خصم أشقاء (ج.م)" value="0" />
+          <input id="fee-note" placeholder="الشهر / ملاحظة" />
+          <button class="ok" onclick="addFeeReceipt()">إصدار إيصال</button>
+        </div>
+        <table>
+          <thead><tr><th>رقم الإيصال</th><th>الكود</th><th>الصافي</th><th>البيان</th><th>الحالة</th></tr></thead>
+          <tbody id="fees-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. Homework & Videos -->
+    <section id="tab-homework" class="section">
+      <div class="card">
+        <h3>الواجبات وتتبع مشاهدة الفيديوهات</h3>
+        <div class="row-form role-staff-only">
+          <input id="vid-title" placeholder="عنوان الدرس / الفيديو" />
+          <input id="vid-url" placeholder="رابط الفيديو (Unlisted / منصة)" />
+          <input id="vid-watch" type="number" min="0" max="100" placeholder="نسبة المشاهدة %" value="0" />
+          <select id="hw-status">
+            <option value="مُسلّم">مُسلّم</option>
+            <option value="متأخر">متأخر</option>
+            <option value="ناقص">ناقص</option>
+          </select>
+          <button onclick="addLessonRecord()">حفظ الدرس</button>
+        </div>
+        <table>
+          <thead><tr><th>الدرس</th><th>الرابط</th><th>المشاهدة</th><th>الواجب</th></tr></thead>
+          <tbody id="lessons-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 6. Quiz Bank -->
+    <section id="tab-quiz" class="section">
+      <div class="card">
+        <h3>بنك الأسئلة والاختبارات السريعة</h3>
+        <div id="quiz-container"></div>
+        <div class="row-form" style="margin-top:12px">
+          <input id="quiz-code" placeholder="كود الطالب" />
+          <button class="ok" onclick="gradeQuiz()">تصحيح تلقائي وحفظ النتيجة</button>
+        </div>
+        <div id="quiz-result" class="muted"></div>
+      </div>
+    </section>
+
+    <!-- 7. Physics Lab -->
+    <section id="tab-lab" class="section">
+      <div class="card">
+        <h3>مختبر الفيزياء وحاسبة الوحدات</h3>
+        <div class="row-form">
+          <input id="ohm-v" type="number" placeholder="الجهد V (فولت)" value="12" />
+          <input id="ohm-r" type="number" placeholder="المقاومة R (أوم)" value="4" />
+          <button onclick="calcOhm()">احسب التيار I = V/R</button>
+          <span class="pill" id="ohm-out">I = 3.00 A</span>
+        </div>
+        <div class="row-form">
+          <input id="conv-val" type="number" placeholder="القيمة" value="100" />
+          <select id="conv-type">
+            <option value="cm2m">سم → متر</option>
+            <option value="kmh2ms">كم/س → م/ث</option>
+            <option value="ev2j">إلكترون فولت → جول</option>
+          </select>
+          <button onclick="convertUnit()">تحويل</button>
+          <span class="pill" id="conv-out">1 m</span>
+        </div>
+        <div class="sim-box">
+          <strong>محاكاة سريعة للمقذوفات / الانعكاس:</strong>
+          <div class="row-form">
+            <label>زاوية السقوط (°): <input id="angle-in" type="range" min="0" max="90" value="35" oninput="drawReflection()" /></label>
+            <span id="angle-label">35°</span>
+          </div>
+          <canvas id="lab-canvas" width="600" height="170" style="width:100%;background:#020617;border-radius:10px"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. WhatsApp Templates -->
+    <section id="tab-whatsapp" class="section">
+      <div class="card">
+        <h3>رسائل واتساب بمتغيرات تلقائية</h3>
+        <div class="row-form">
+          <input id="wa-code" placeholder="كود الطالب" />
+          <select id="wa-template">
+            <option value="absent">إشعار غياب</option>
+            <option value="fee">تذكير مصاريف</option>
+            <option value="grade">تقرير درجة</option>
+          </select>
+          <button onclick="buildWhatsApp()">توليد الرسالة</button>
+        </div>
+        <textarea id="wa-output" rows="4" style="width:100%"></textarea>
+      </div>
+    </section>
+
+    <!-- 9. Cloud & Security -->
+    <section id="tab-cloud" class="section">
+      <div class="card">
+        <h3>ربط السحابة (Firebase) والأمان</h3>
+        <p class="muted">الصق إعدادات مشروع Firebase JSON لتفعيل المزامنة الحية بين أجهزة المدرس والمساعد والطلاب. يُنصح بتفعيل Authentication و Security Rules قبل النشر العام.</p>
+        <textarea id="firebase-config" rows="5" style="width:100%" placeholder='{"apiKey":"","authDomain":"","projectId":""}'></textarea>
+        <div class="row-form">
+          <button onclick="saveFirebaseConfig()">حفظ إعداد السحابة</button>
+          <button class="secondary" onclick="registerPWA()">تفعيل PWA / أوفلاين</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. Audit Log -->
+    <section id="tab-audit" class="section">
+      <div class="card">
+        <h3>سجل النشاط (Audit Log)</h3>
+        <table>
+          <thead><tr><th>الوقت</th><th>الدور</th><th>الإجراء</th></tr></thead>
+          <tbody id="audit-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'physics_hub_pro_v1';
+    const GRADE_LABELS = { '4p': '4 ابتدائي', '5p': '5 ابتدائي', '6p': '6 ابتدائي', '2s': '2 ثانوي', '3s': '3 ثانوي' };
+    const QUIZ_BANK = [
+      { q: 'وحدة قياس شدة التيار الكهربائي هي:', opts: ['الفولت', 'الأمبير', 'الأوم'], ans: 1 },
+      { q: 'إذا زادت المقاومة للضعف مع ثبات الجهد فإن التيار:', opts: ['يقل للنصف', 'يزيد للضعف', 'لا يتغير'], ans: 0 },
+      { q: 'زاوية السقوط تساوي زاوية الانعكاس في:', opts: ['الانكسار فقط', 'الانعكاس المنتظم', 'التشتت'], ans: 1 }
+    ];
+
+    window.addEventListener('error', (e) => {
+      const b = document.getElementById('error-banner');
+      b.style.display = 'block';
+      b.textContent = 'تنبيه تشغيل: ' + (e.message || 'حدث خطأ غير متوقع');
+    });
+
+    const defaultState = () => ({
+      students: [
+        { code: 'S101', name: 'أحمد محمود', grade: '3s', group: 'السبت 4م', parent: '01000000001' },
+        { code: 'S102', name: 'مريم حسن', grade: '6p', group: 'الأحد 3م', parent: '01000000002' }
+      ],
+      attendance: [{ date: todayStr(), code: 'S101', status: 'حاضر' }],
+      fees: [{ id: 'INV-1', code: 'S101', amount: 300, discount: 0, note: 'شهر ديسمبر' }],
+      lessons: [{ title: 'قانون أوم للدوائر المغلقة', url: 'https://example.com', watch: 85, hw: 'مُسلّم' }],
+      quizScores: [],
+      audit: [{ time: nowStr(), role: 'system', action: 'تهيئة المنصة' }],
+      firebaseConfig: ''
+    });
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      renderAll();
+    }
+    function logAudit(action) {
+      const role = document.getElementById('role-select').value;
+      state.audit.unshift({ time: nowStr(), role, action });
+      state.audit = state.audit.slice(0, 100);
+    }
+    function todayStr() { return new Date().toISOString().slice(0, 10); }
+    function nowStr() { return new Date().toLocaleString('ar-EG'); }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+    ['role-select', 'grade-select', 'student-code-filter'].forEach(id => {
+      document.getElementById(id).addEventListener('change', renderAll);
+      document.getElementById(id).addEventListener('input', renderAll);
+    });
+
+    function applyRoleVisibility() {
+      const role = document.getElementById('role-select').value;
+      document.querySelectorAll('.role-teacher-only').forEach(el => el.classList.toggle('hidden-role', role !== 'teacher'));
+      document.querySelectorAll('.role-staff-only').forEach(el => el.classList.toggle('hidden-role', role === 'student'));
+    }
+
+    function filteredStudents() {
+      const grade = document.getElementById('grade-select').value;
+      const role = document.getElementById('role-select').value;
+      const codeFilter = document.getElementById('student-code-filter').value.trim().toUpperCase();
+      return state.students.filter(s => {
+        if (grade !== 'all' && s.grade !== grade) return false;
+        if (role === 'student' && codeFilter && s.code.toUpperCase() !== codeFilter) return false;
+        return true;
+      });
+    }
+
+    function addStudent() {
+      const code = document.getElementById('st-code').value.trim().toUpperCase();
+      const name = document.getElementById('st-name').value.trim();
+      const grade = document.getElementById('st-grade').value;
+      const group = document.getElementById('st-group').value.trim() || 'عامة';
+      const parent = document.getElementById('st-parent').value.trim();
+      if (!code || !name) return;
+      state.students.push({ code, name, grade, group, parent });
+      logAudit(`إضافة طالب ${code} - ${name}`);
+      saveState();
+    }
+
+    function deleteStudent(code) {
+      if (document.getElementById('role-select').value !== 'teacher') return;
+      state.students = state.students.filter(s => s.code !== code);
+      logAudit(`حذف طالب ${code}`);
+      saveState();
+    }
+
+    function switchGroup(code) {
+      const next = prompt('أدخل المجموعة الجديدة:');
+      if (!next) return;
+      const st = state.students.find(s => s.code === code);
+      if (st) { st.group = next; logAudit(`نقل ${code} إلى ${next}`); saveState(); }
+    }
+
+    function recordAttendance() {
+      const code = document.getElementById('qr-input').value.trim().toUpperCase();
+      const status = document.getElementById('att-status').value;
+      if (!code) return;
+      state.attendance.unshift({ date: todayStr(), code, status });
+      logAudit(`حضور ${code}: ${status}`);
+      saveState();
+    }
+
+    function addFeeReceipt() {
+      const code = document.getElementById('fee-code').value.trim().toUpperCase();
+      const amount = Number(document.getElementById('fee-amount').value || 0);
+      const discount = Number(document.getElementById('fee-discount').value || 0);
+      const note = document.getElementById('fee-note').value.trim() || 'قسط';
+      if (!code || amount <= 0) return;
+      const net = Math.max(0, amount - discount);
+      state.fees.unshift({ id: 'INV-' + (state.fees.length + 1), code, amount: net, discount, note });
+      logAudit(`إيصال ${code} بقيمة ${net} ج.م`);
+      saveState();
+    }
+
+    function addLessonRecord() {
+      const title = document.getElementById('vid-title').value.trim();
+      const url = document.getElementById('vid-url').value.trim() || '#';
+      const watch = Number(document.getElementById('vid-watch').value || 0);
+      const hw = document.getElementById('hw-status').value;
+      if (!title) return;
+      state.lessons.unshift({ title, url, watch, hw });
+      logAudit(`تحديث درس: ${title}`);
+      saveState();
+    }
+
+    function renderQuiz() {
+      const box = document.getElementById('quiz-container');
+      box.innerHTML = QUIZ_BANK.map((item, idx) => `
+        <div style="margin-bottom:10px">
+          <div><strong>${idx + 1}. ${item.q}</strong></div>
+          ${item.opts.map((opt, oi) => `
+            <label style="margin-left:12px">
+              <input type="radio" name="q${idx}" value="${oi}" /> ${opt}
+            </label>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function gradeQuiz() {
+      const code = (document.getElementById('quiz-code').value.trim() || 'GUEST').toUpperCase();
+      let correct = 0;
+      QUIZ_BANK.forEach((item, idx) => {
+        const picked = document.querySelector(`input[name="q${idx}"]:checked`);
+        if (picked && Number(picked.value) === item.ans) correct++;
+      });
+      const pct = Math.round((correct / QUIZ_BANK.length) * 100);
+      state.quizScores.push({ code, pct });
+      document.getElementById('quiz-result').textContent = `نتيجة ${code}: ${correct}/${QUIZ_BANK.length} (${pct}%)`;
+      logAudit(`اختبار ${code}: ${pct}%`);
+      saveState();
+    }
+
+    function calcOhm() {
+      const v = Number(document.getElementById('ohm-v').value || 0);
+      const r = Number(document.getElementById('ohm-r').value || 1);
+      const i = r === 0 ? 0 : v / r;
+      document.getElementById('ohm-out').textContent = `I = ${i.toFixed(2)} A`;
+    }
+
+    function convertUnit() {
+      const val = Number(document.getElementById('conv-val').value || 0);
+      const type = document.getElementById('conv-type').value;
+      let res = val, unit = '';
+      if (type === 'cm2m') { res = val / 100; unit = 'm'; }
+      if (type === 'kmh2ms') { res = val / 3.6; unit = 'm/s'; }
+      if (type === 'ev2j') { res = val * 1.602e-19; unit = 'J'; }
+      document.getElementById('conv-out').textContent = `${res} ${unit}`;
+    }
+
+    function drawReflection() {
+      const deg = Number(document.getElementById('angle-in').value);
+      document.getElementById('angle-label').textContent = deg + '°';
+      const canvas = document.getElementById('lab-canvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const cx = canvas.width / 2, cy = canvas.height - 24;
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(40, cy); ctx.lineTo(canvas.width - 40, cy); ctx.stroke();
+      ctx.setLineDash([5, 5]); ctx.strokeStyle = '#475569';
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx, 20); ctx.stroke();
+      ctx.setLineDash([]);
+      const rad = (deg * Math.PI) / 180;
+      const len = 115;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(cx - Math.sin(rad) * len, cy - Math.cos(rad) * len); ctx.lineTo(cx, cy); ctx.stroke();
+      ctx.strokeStyle = '#4ade80';
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.sin(rad) * len, cy - Math.cos(rad) * len); ctx.stroke();
+    }
+
+    function buildWhatsApp() {
+      const code = document.getElementById('wa-code').value.trim().toUpperCase();
+      const tpl = document.getElementById('wa-template').value;
+      const st = state.students.find(s => s.code === code) || { name: 'الطالب', grade: '3s' };
+      const map = {
+        absent: `ولي أمر الطالب ${st.name} (${GRADE_LABELS[st.grade] || ''})، نحيطكم علمًا بغياب الطالب اليوم.`,
+        fee: `تذكير بسداد مصاريف مجموعة ${st.name} لهذا الشهر.`,
+        grade: `تم نشر نتيجة اختبار ${st.name} على منصة الفيزياء.`
+      };
+      document.getElementById('wa-output').value = map[tpl];
+    }
+
+    function saveFirebaseConfig() {
+      state.firebaseConfig = document.getElementById('firebase-config').value.trim();
+      document.getElementById('sync-status').textContent = state.firebaseConfig ? 'تم حفظ إعداد Firebase (جاهز للتفعيل)' : 'وضع محلي نشط';
+      logAudit('تحديث إعداد السحابة');
+      saveState();
+    }
+
+    function registerPWA() {
+      if (!('serviceWorker' in navigator)) return alert('المتصفح لا يدعم Service Worker');
+      const sw = `self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));`;
+      const blob = new Blob([sw], { type: 'application/javascript' });
+      navigator.serviceWorker.register(URL.createObjectURL(blob)).then(() => alert('تم تفعيل وضع الأوفلاين المبدئي'));
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `physics-backup-${todayStr()}.json`;
+      a.click();
+    }
+
+    function importBackup(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = { ...defaultState(), ...JSON.parse(reader.result) };
+          logAudit('استيراد نسخة احتياطية');
+          saveState();
+        } catch { alert('ملف غير صالح'); }
+      };
+      reader.readAsText(file);
+    }
+
+    function renderAll() {
+      applyRoleVisibility();
+      const sts = filteredStudents();
+      const role = document.getElementById('role-select').value;
+
+      document.getElementById('kpi-students').textContent = sts.length;
+      const present = state.attendance.filter(a => a.status === 'حاضر' || a.status === 'تعويضي').length;
+      const attPct = state.attendance.length ? Math.round((present / state.attendance.length) * 100) : 0;
+      document.getElementById('kpi-attendance').textContent = attPct + '%';
+      const avgQuiz = state.quizScores.length ? Math.round(state.quizScores.reduce((x, y) => x + y.pct, 0) / state.quizScores.length) : 0;
+      document.getElementById('kpi-quiz').textContent = avgQuiz + '%';
+      const totalFees = state.fees.reduce((sum, f) => sum + Number(f.amount || 0), 0);
+      document.getElementById('kpi-fees').textContent = totalFees + ' ج.م';
+
+      const absences = state.attendance.filter(a => a.status === 'غائب').length;
+      const alerts = [];
+      if (absences >= 2) alerts.push(`تنبيه غياب متكرر (${absences} حالات) يحتاج تواصل ولي الأمر.`);
+      if (!state.firebaseConfig) alerts.push('المزامنة الحالية محلية؛ اربط Firebase لتحديث أجهزة الطلاب تلقائيًا.');
+      document.getElementById('smart-alerts').innerHTML = (alerts.length ? alerts : ['كل المؤشرات مستقرة.']).map(x => `<li>${x}</li>`).join('');
+
+      document.getElementById('students-tbody').innerHTML = sts.map(s => `
+        <tr>
+          <td>${s.code}</td><td>${s.name}</td><td>${GRADE_LABELS[s.grade] || s.grade}</td><td>${s.group}</td>
+          <td>${role !== 'student' ? `<button class="ghost" onclick="switchGroup('${s.code}')">نقل</button>` : '-'}</td>
+          <td>${role === 'teacher' ? `<button class="bad" onclick="deleteStudent('${s.code}')">حذف</button>` : '-'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('att-tbody').innerHTML = state.attendance.map(a => {
+        const st = state.students.find(s => s.code === a.code);
+        const cls = a.status === 'غائب' ? 'bad' : (a.status === 'متأخر' ? 'warn' : 'ok');
+        return `<tr><td>${a.date}</td><td>${a.code}</td><td>${st ? st.name : '-'}</td><td><span class="pill ${cls}">${a.status}</span></td></tr>`;
+      }).join('');
+
+      document.getElementById('fees-tbody').innerHTML = state.fees.map(f => `
+        <tr><td>${f.id}</td><td>${f.code}</td><td>${f.amount} ج.م</td><td>${f.note}</td><td><span class="pill ok">مدفوع</span></td></tr>
+      `).join('');
+
+      document.getElementById('lessons-tbody').innerHTML = state.lessons.map(l => `
+        <tr><td>${l.title}</td><td><a href="${l.url}" target="_blank" rel="noopener">فتح</a></td><td>${l.watch}%</td><td><span class="pill">${l.hw}</span></td></tr>
+      `).join('');
+
+      document.getElementById('audit-tbody').innerHTML = state.audit.map(x => `
+        <tr><td>${x.time}</td><td>${x.role}</td><td>${x.action}</td></tr>
+      `).join('');
+
+      document.getElementById('firebase-config').value = state.firebaseConfig || '';
+    }
+
+    renderQuiz();
+    drawReflection();
+    renderAll();
+  </script>
+</body>
+</html>
